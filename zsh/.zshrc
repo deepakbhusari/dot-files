@@ -40,7 +40,7 @@ export PATH
 alias brew='arch -arm64 brew'
 
 alias clr='clear'
-alias cwd="pwd|pbcopy"
+alias cwd='printf "%s" "$PWD" | pbcopy'
 
 
 alias dus="du -hs . 2>/dev/null"
@@ -55,6 +55,11 @@ alias fdh='fd -HI .| fzf|pbcopy'
 #multiple files
 alias fdm='fd .|fzf -m|pbcopy'
 alias fdg='rg . -l|fzf --preview "cat {}"'
+
+alias ff='fzf'
+alias ffa='fzf --hidden --no-ignore'
+alias fkill='ps -ef | fzf | awk "{print \$2}" | xargs -r kill'
+alias fgit='git log --oneline --all | fzf'
 
 alias g="rg --colors 'match:fg:magenta' 2>/dev/null"
 alias hx="hexdump -C"
@@ -322,3 +327,112 @@ gpo() {
     echo "🚀 Pushing branch '$branch' to origin..."
     git push origin "$branch"
 }
+
+
+# ==========================================
+# FZF CONFIGURATION
+# ==========================================
+
+export FZF_DEFAULT_OPTS="
+  --height 80%
+  --layout=reverse
+  --border=rounded
+  --info=inline
+  --margin=1
+  --padding=1
+  --cycle
+  --multi
+  --prompt='❯ '
+  --pointer='▶'
+  --marker='✓'
+  --bind='f2:select-all'
+  --bind='f3:deselect-all'
+  --bind='f4:toggle-preview'
+"
+
+# ==========================================
+# FILE SEARCH
+# ==========================================
+
+if command -v fd >/dev/null 2>&1; then
+  export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git --exclude node_modules --exclude .cache'
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+else
+  export FZF_DEFAULT_COMMAND="find . -type f -not -path '*/.git/*' -not -path '*/node_modules/*'"
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+fi
+
+export FZF_CTRL_T_OPTS="
+  --preview 'cat {} 2>/dev/null | head -100'
+  --preview-window='right:50%:wrap'
+"
+
+# ==========================================
+# DIRECTORY SEARCH
+# ==========================================
+
+if command -v fd >/dev/null 2>&1; then
+  export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git --exclude node_modules --exclude .cache'
+else
+  export FZF_ALT_C_COMMAND="find . -type d -not -path '*/.git/*' -not -path '*/node_modules/*'"
+fi
+
+export FZF_ALT_C_OPTS="
+  --preview 'ls -lah {}'
+  --preview-window='right:50%'
+"
+
+# ==========================================
+# HISTORY SEARCH
+# ==========================================
+
+export FZF_CTRL_R_OPTS="
+  --preview-window=hidden
+  --no-sort
+"
+
+# ==========================================
+# CUSTOM FUNCTIONS
+# ==========================================
+
+# Find file and open with nvim
+fe() {
+  local file
+  file=$(fzf --preview 'cat {} 2>/dev/null | head -100') || return
+  nvim "$file"
+}
+
+# Find directory and cd into it
+fcd() {
+  local dir
+  dir=$(fzf --walker=dir --preview 'ls -lah {}') || return
+  cd "$dir"
+}
+
+# Git branch search
+fbr() {
+  local branch
+  branch=$(git branch --all --sort=-committerdate |
+    sed 's/^[* ]*//' |
+    fzf) || return
+
+  git switch "${branch#remotes/origin/}"
+}
+
+# Git commit search
+fshow() {
+  local commit
+  commit=$(git log --oneline --decorate |
+    fzf --preview 'git show --stat --oneline {1}') || return
+
+  git show --color=always "${commit%% *}"
+}
+
+# ==========================================
+# FZF ZSH INTEGRATION
+# ==========================================
+
+if command -v fzf >/dev/null 2>&1; then
+  eval "$(fzf --zsh)"
+fi
+
