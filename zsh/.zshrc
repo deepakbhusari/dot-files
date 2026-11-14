@@ -76,6 +76,7 @@ alias pyserver="python3 -m http.server 7777"
 
 # git
 alias gb="git branch"
+alias gbr="git branch --remote"
 alias gds="git diff --staged"
 alias gsp="git status --porcelain"
 alias gss="git status --short"
