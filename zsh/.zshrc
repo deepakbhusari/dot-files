@@ -62,6 +62,8 @@ alias fkill='ps -ef | fzf | awk "{print \$2}" | xargs -r kill'
 alias fgit='git log --oneline --all | fzf'
 
 alias g="rg --colors 'match:fg:magenta' 2>/dev/null"
+alias gwl="git worktree list"
+
 alias hx="hexdump -C"
 alias h="cd ~"
 alias hs="history 1000|rg"
@@ -78,8 +80,10 @@ alias pyserver="python3 -m http.server 7777"
 alias gb="git branch"
 alias gbr="git branch --remote"
 alias gds="git diff --staged"
+alias gput="git push --tags"
 alias gsp="git status --porcelain"
 alias gss="git status --short"
+alias gtl="git tag -l"
 alias gcm="git commit -v -m"
 alias gp="git pull --rebase"
 alias gu="git push"
@@ -178,10 +182,11 @@ branch() {
 
   if git show-ref --verify --quiet refs/heads/develop; then
     git switch develop || return 1
-    git pull --rebase || return 1
   else
     git switch main || return 1
   fi
+
+  git pull --rebase || return 1
 
   # Extract prefix and number
   if [[ $current =~ ^([a-zA-Z0-9_-]+)-([0-9]+)$ ]]; then
@@ -191,7 +196,7 @@ branch() {
     echo "curr branch prefix : $prefix"
 
     # Create and switch to new branch
-    git checkout -b "$new_branch"
+    git checkout -b "$new_branch" || return 1
     echo "Created and switched to branch: $new_branch"
   else
     echo "Current branch name does not match pattern '<prefix>-<number>'."
@@ -428,6 +433,31 @@ fshow() {
 
   git show --color=always "${commit%% *}"
 }
+
+
+# Add this to your ~/.zshrc
+gwa() {
+    # Example: create a new git worktree with validation
+    if [ $# -lt 3 ]; then
+        echo "Usage: gwa <path> -b <new-branch> origin/<branch>"
+        return 1
+    fi
+
+    local path="$1"
+    local newbranch="$2"
+    local branch="$3"
+
+    # Check if inside a git repo
+    #if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    if ! git rev-parse --abbrev-ref HEAD >/dev/null 2>&1; then
+        echo "❌ Not inside a Git repository."
+        return 1
+    fi
+
+    echo "Adding worktree at '$path' for branch '$branch'..."
+    git worktree add "$path" -b "$newbranch" "$branch" 
+}
+
 
 # ==========================================
 # FZF ZSH INTEGRATION
