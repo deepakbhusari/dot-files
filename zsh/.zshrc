@@ -47,7 +47,44 @@ alias dus="du -hs . 2>/dev/null"
 alias d="du -khd 1"
 alias dust="dust -T 8 -B"
 
-alias de="arch -arm64 ~/.config/emacs/bin/doom emacs"
+e() {
+  if ! command -v yabai >/dev/null 2>&1; then
+    print -u2 "e: yabai is required to focus and fullscreen the Emacs window."
+    return 127
+  fi
+
+  if ! command -v python3 >/dev/null 2>&1; then
+    print -u2 "e: python3 is required to identify the Emacs window."
+    return 127
+  fi
+
+  arch -arm64 ~/.config/emacs/bin/doom emacs "$@" &
+  local emacs_pid=$!
+  local attempt
+  local emacs_window_id
+
+  for attempt in {1..100}; do
+    emacs_window_id=$(yabai -m query --windows 2>/dev/null |
+      python3 -c 'import json, sys; windows = json.load(sys.stdin); matches = [w["id"] for w in windows if w.get("app") == "Emacs"]; print(max(matches) if matches else "")' 2>/dev/null)
+    if [[ -n "$emacs_window_id" ]]; then
+      if ! yabai -m window --focus "$emacs_window_id"; then
+        wait "$emacs_pid"
+        return 1
+      fi
+
+      yabai -m window --toggle zoom-fullscreen || {
+        wait "$emacs_pid"
+        return 1
+      }
+      wait "$emacs_pid"
+      return $?
+    fi
+    sleep 0.1
+  done
+
+  print -u2 "e: timed out waiting for the Emacs window; leaving it open."
+  wait "$emacs_pid"
+}
 
 alias fdd='fd -t d | fzf|pbcopy'
 alias fdf='fd -t f | fzf|pbcopy'
