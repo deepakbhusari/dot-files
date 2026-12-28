@@ -56,6 +56,12 @@ alias fdh='fd -HI .| fzf|pbcopy'
 alias fdm='fd .|fzf -m|pbcopy'
 alias fdg='rg . -l|fzf --preview "cat {}"'
 
+f() {
+  local selected
+  selected=$(fd -HI . | fzf) || return
+  printf '%s' "$selected" | pbcopy
+}
+
 alias ff='fzf'
 alias ffa='fzf --hidden --no-ignore'
 alias fkill='ps -ef | fzf | awk "{print \$2}" | xargs -r kill'
@@ -468,4 +474,35 @@ gwa() {
 if command -v fzf >/dev/null 2>&1; then
   eval "$(fzf --zsh)"
 fi
+
+#zsh completion
+#[[ -r /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
+#  source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+
+_fzf_command_complete() {
+  local candidates preview
+  case "$BUFFER" in
+    'cd ')
+      candidates=$FZF_ALT_C_COMMAND
+      preview='ls -lah {}'
+      ;;
+    *' ')
+      candidates='fd -HI .'
+      preview='cat {} 2>/dev/null | head -100'
+      ;;
+    *)
+      return 0
+      ;;
+  esac
+
+  local selected
+  selected=$(eval "$candidates" |
+    fzf --no-multi --preview "$preview" --preview-window='right:50%') || return
+  BUFFER+="${(q)selected}"
+  CURSOR=${#BUFFER}
+}
+
+zle -N _fzf_command_complete
+bindkey -M viins '^[o' _fzf_command_complete
+bindkey -M vicmd '^[o' _fzf_command_complete
 
