@@ -416,6 +416,15 @@ fe() {
   nvim "$file"
 }
 
+vf() {
+  local selected
+  local -a files
+  selected=$(fd -HI -t f . |
+    fzf --preview 'cat {} 2>/dev/null | head -100') || return
+  files=("${(@f)selected}")
+  vi "${files[@]}"
+}
+
 # Find directory and cd into it
 fcd() {
   local dir
