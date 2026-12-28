@@ -58,24 +58,54 @@ e() {
     return 127
   fi
 
+  local existing_emacs_ids
+  existing_emacs_ids=$(yabai -m query --windows 2>/dev/null |
+    python3 -c 'import json, sys; print(",".join(str(w["id"]) for w in json.load(sys.stdin) if w.get("app") == "Emacs"))' 2>/dev/null) || {
+    print -u2 "e: could not query Yabai windows."
+    return 1
+  }
+
   arch -arm64 ~/.config/emacs/bin/doom emacs "$@" &
   local emacs_pid=$!
   local attempt
   local emacs_window_id
+  local fullscreen_state
 
   for attempt in {1..100}; do
     emacs_window_id=$(yabai -m query --windows 2>/dev/null |
-      python3 -c 'import json, sys; windows = json.load(sys.stdin); matches = [w["id"] for w in windows if w.get("app") == "Emacs"]; print(max(matches) if matches else "")' 2>/dev/null)
+      python3 -c 'import json, sys; windows = json.load(sys.stdin); old = set(filter(None, sys.argv[1].split(","))); matches = [w["id"] for w in windows if w.get("app") == "Emacs"]; fresh = [wid for wid in matches if str(wid) not in old]; selected = fresh or matches; print(max(selected) if selected else "")' "$existing_emacs_ids" 2>/dev/null)
     if [[ -n "$emacs_window_id" ]]; then
       if ! yabai -m window --focus "$emacs_window_id"; then
         wait "$emacs_pid"
         return 1
       fi
 
-      yabai -m window --toggle zoom-fullscreen || {
+      fullscreen_state=$(yabai -m query --windows --window "$emacs_window_id" 2>/dev/null |
+        python3 -c 'import json, sys; print(json.load(sys.stdin).get("has-fullscreen-zoom", False))' 2>/dev/null)
+      if [[ "$fullscreen_state" != "True" ]]; then
+        yabai -m window "$emacs_window_id" --toggle zoom-fullscreen || {
+          wait "$emacs_pid"
+          return 1
+        }
+      fi
+
+      for attempt in {1..20}; do
+        fullscreen_state=$(yabai -m query --windows --window "$emacs_window_id" 2>/dev/null |
+          python3 -c 'import json, sys; print(json.load(sys.stdin).get("has-fullscreen-zoom", False))' 2>/dev/null)
+        [[ "$fullscreen_state" == "True" ]] && break
+        sleep 0.1
+      done
+      if [[ "$fullscreen_state" != "True" ]]; then
+        print -u2 "e: Yabai did not confirm fullscreen for the Emacs window."
         wait "$emacs_pid"
         return 1
-      }
+      fi
+
+      if ! yabai -m window --focus "$emacs_window_id"; then
+        wait "$emacs_pid"
+        return 1
+      fi
+
       wait "$emacs_pid"
       return $?
     fi
