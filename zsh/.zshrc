@@ -68,6 +68,8 @@ alias hx="hexdump -C"
 alias h="cd ~"
 alias hs="history 1000|rg"
 
+alias i="iostat -Iw 5 disk0"
+
 alias ls="lsd"
 alias ll="lsd --long --sort time --reverse"
 alias la="lsd -a --long --sort time --reverse"
