@@ -23,3 +23,17 @@ nvim : https://neovim.io/
 stow : https://www.gnu.org/software/stow/
 
 zsh : https://zsh.sourceforge.io/
+
+## C and C++ compilation
+
+Compile a C++23 source file with warnings, debug symbols, and AddressSanitizer/UndefinedBehaviorSanitizer:
+
+```sh
+clang++ -std=c++23 -Wall -Wextra -Wpedantic -g -fsanitize=address,undefined -fno-omit-frame-pointer ./hello.cpp -o hello
+```
+
+Compile a C17 source file with the same warning, debugging, and sanitizer options:
+
+```sh
+clang -std=c17 -Wall -Wextra -Wpedantic -g -fsanitize=address,undefined -fno-omit-frame-pointer ./hello.c -o ./hello
+```
