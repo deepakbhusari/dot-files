@@ -90,6 +90,13 @@
 ;; Open agenda quickly
 (global-set-key (kbd "C-c a") #'org-agenda)
 
+;; C++ tree-sitter buffers use clangd's clang-tidy checks and clang-format.
+(after! lsp-clangd
+  (add-to-list 'lsp-clients-clangd-args "--clang-tidy"))
+
+(after! apheleia
+  (add-to-list 'apheleia-mode-alist '(c++-ts-mode . clang-format)))
+
 ;; Log DONE timestamps automatically
 (setq org-log-done 'time)
 
