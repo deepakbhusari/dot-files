@@ -18,7 +18,7 @@
 ;; - `doom-symbol-font' -- for symbols
 ;; - `doom-serif-font' -- for the `fixed-pitch-serif' face
 ;;
-(setq doom-font (font-spec :family "JetBrainsMono NF" :size 20)
+(setq doom-font (font-spec :family "JetBrainsMono NF" :size 26)
       doom-variable-pitch-font (font-spec :family "Monospace" :size 20))
 
 
