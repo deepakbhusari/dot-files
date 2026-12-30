@@ -40,8 +40,7 @@ set signcolumn=yes
 "norm Q gq
 
 " Number 5
-nnoremap Y y$
-" nnoremap Y yg_
+
 
 " Number 4 : keeping it centered
 nnoremap n nzzzv
@@ -62,6 +61,13 @@ nnoremap <expr> j (v:count > 5 ? "m'" . v:count : "") . 'j'
 
 " Number 1: Moving text
 "Mappings to move lines
+function! DuplicateCurrentLine()
+  let l:line = line('.')
+  let l:column = col('.')
+  execute l:line . 'copy ' . l:line
+  call cursor(l:line + 1, l:column)
+endfunction
+nnoremap <leader>d :call DuplicateCurrentLine()<CR>
 vnoremap J :m '>+1<CR>gv=gv
 vnoremap K :m '<-2<CR>gv=gv
 inoremap <C-J> <esc>:m .+1<CR>
@@ -149,10 +155,16 @@ nnoremap <silent>_= :call Preserve("normal gg=G")<CR>
 nnoremap <Leader>C :w !diff % -<CR>
 
 " Copy and paste with system clipboard
+nnoremap y "+y
+"vnoremap Y "+y
 nnoremap <leader>y "+y
 nnoremap <leader>p "_dP
 vnoremap <C-c> "+y
 inoremap <C-v> <C-r>+
+
+"Yank line for vim, not clipboard
+nnoremap Y y$
+" nnoremap Y yg_
 
 set hidden
 nnoremap <C-N> :bnext<CR>
