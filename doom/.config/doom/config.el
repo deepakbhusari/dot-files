@@ -90,6 +90,18 @@
 ;; Open agenda quickly
 (global-set-key (kbd "C-c a") #'org-agenda)
 
+(defun my/duplicate-current-line-below ()
+  "Duplicate the current line and move point to the duplicate."
+  (interactive)
+  (let ((column (current-column)))
+    (duplicate-line)
+    (forward-line 1)
+    (move-to-column column)))
+
+(map! :leader
+      :desc "Duplicate current line"
+      "d" #'my/duplicate-current-line-below)
+
 ;; C++ tree-sitter buffers use clangd's clang-tidy checks and clang-format.
 (after! lsp-clangd
   (add-to-list 'lsp-clients-clangd-args "--clang-tidy"))
