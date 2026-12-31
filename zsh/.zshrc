@@ -189,6 +189,120 @@ p() {ps aux|rg $1|rg -v "rg"}
 # 4. FUNCTIONS
 # =========================================================
 
+# Apply a colored Finder tag: ftag [0-7] file1 [file2] ...
+ftag() {
+  if [[ $# -eq 0 ]]; then
+    print "Usage: ftag [0-7] file1 [file2] ..."
+    print "Adds or updates a color-named Finder tag:"
+    print "  0 No color  1 Orange  2 Red  3 Yellow"
+    print "  4 Blue      5 Purple  6 Green 7 Gray"
+    print "Use: ftag -s file1 [file2] ... to show current color."
+    return 0
+  fi
+
+  local -a python_args
+  if [[ "$1" == "-s" ]]; then
+    if [[ $# -lt 2 ]]; then
+      print -u2 "Usage: ftag -s file1 [file2] ..."
+      return 2
+    fi
+    python_args=(--show "${@:2}")
+  elif [[ $# -lt 2 || "$1" != <0-7> ]]; then
+    print -u2 "Usage: ftag [0-7] file1 [file2] ..."
+    print -u2 "Color must be a number from 0 to 7, followed by at least one path."
+    return 2
+  else
+    python_args=(--set "$@")
+  fi
+
+  if ! command -v python3 >/dev/null 2>&1; then
+    print -u2 "ftag: python3 is required."
+    return 127
+  fi
+
+  if ! command -v xattr >/dev/null 2>&1; then
+    print -u2 "ftag: xattr is required."
+    return 127
+  fi
+
+  python3 - "${python_args[@]}" <<'PYTHON'
+import plistlib
+import subprocess
+import sys
+
+mode = sys.argv[1]
+color_names = {
+    "No color", "Orange", "Red", "Yellow", "Blue", "Purple", "Green", "Gray"
+}
+attribute = "com.apple.metadata:_kMDItemUserTags"
+
+if mode == "--set":
+    color_index = int(sys.argv[2])
+    color = [
+        None,
+        ("Orange", 7),
+        ("Red", 6),
+        ("Yellow", 5),
+        ("Blue", 4),
+        ("Purple", 3),
+        ("Green", 2),
+        ("Gray", 1),
+    ][color_index]
+    tag = f"{color[0]}\n{color[1]}" if color else None
+    paths = sys.argv[3:]
+else:
+    color_names_by_index = {
+        1: "Gray",
+        2: "Green",
+        3: "Purple",
+        4: "Blue",
+        5: "Yellow",
+        6: "Red",
+        7: "Orange",
+    }
+    paths = sys.argv[2:]
+
+for path in paths:
+    try:
+        attrs = subprocess.run(["xattr", path], capture_output=True, text=True)
+        if attrs.returncode:
+            raise OSError(attrs.stderr.strip() or f"could not read attributes for {path}")
+        tags = []
+        if attribute in attrs.stdout.splitlines():
+            raw_tags = subprocess.run(
+                ["xattr", "-px", attribute, path], capture_output=True, text=True
+            )
+            if raw_tags.returncode:
+                raise OSError(raw_tags.stderr.strip() or f"could not read tags for {path}")
+            tags = plistlib.loads(bytes.fromhex(raw_tags.stdout))
+        if not isinstance(tags, list) or not all(isinstance(item, str) for item in tags):
+            raise ValueError("Finder tag metadata is not a string list")
+
+        if mode == "--show":
+            colors = []
+            for item in tags:
+                parts = item.split("\n", 1)
+                if len(parts) == 2 and parts[1].isdigit():
+                    color_name = color_names_by_index.get(int(parts[1]))
+                    if color_name and color_name not in colors:
+                        colors.append(color_name)
+            print(f"{path}: {', '.join(colors) if colors else 'No color'}")
+        else:
+            tags = [item for item in tags if item.split("\n", 1)[0] not in color_names]
+            if tag is not None:
+                tags.append(tag)
+            value = plistlib.dumps(tags, fmt=plistlib.FMT_BINARY).hex()
+            result = subprocess.run(
+                ["xattr", "-wx", attribute, value, path], capture_output=True, text=True
+            )
+            if result.returncode:
+                raise OSError(result.stderr.strip() or f"could not set tag on {path}")
+    except (OSError, ValueError, plistlib.InvalidFileException) as error:
+        print(f"ftag: {path}: {error}", file=sys.stderr)
+        sys.exit(1)
+PYTHON
+}
+
 #fold files with specific width
 fld() { fold -s -w "$1" "$2" > "$3" }
 
