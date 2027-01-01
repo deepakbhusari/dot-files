@@ -102,6 +102,21 @@
       :desc "Duplicate current line"
       "d" #'my/duplicate-current-line-below)
 
+(defun my/replace-regexp-in-buffer-last-word (word replacement)
+  "Replace the last whole-word occurrence of WORD on each line."
+  (interactive (list (read-string "Word to find: ")
+                    (read-string "Replace with: ")))
+  (when (string= word "")
+    (user-error "Word to find cannot be empty"))
+  (let ((regexp (concat "\\(.*\\)\\b" (regexp-quote word) "\\b"))
+        (count 0))
+    (save-excursion
+      (goto-char (point-min))
+      (while (re-search-forward regexp nil t)
+        (replace-match (concat (match-string 1) replacement) t t)
+        (setq count (1+ count))))
+    (message "Replaced %d occurrence(s)" count)))
+
 ;; C++ tree-sitter buffers use clangd's clang-tidy checks and clang-format.
 (after! lsp-clangd
   (add-to-list 'lsp-clients-clangd-args "--clang-tidy"))
