@@ -35,6 +35,34 @@ set signcolumn=yes
 
 "mappings
 
+" Replace the last whole-word occurrence on each line in the selected range.
+function! ReplaceRegexpInBufferLastWord(word, replacement, startline, endline)
+  if empty(a:word)
+    echoerr "Word to find cannot be empty"
+    return
+  endif
+  let l:pattern = '\(.*\)\<' . escape(a:word, '\.^$~[]*') . '\>'
+  let l:changed = 0
+  for l:lnum in range(a:startline, a:endline)
+    let l:text = getline(l:lnum)
+    let l:matches = matchlist(l:text, l:pattern)
+    if !empty(l:matches)
+      let l:start = match(l:text, l:pattern)
+      let l:end = l:start + strlen(l:matches[0])
+      let l:updated = strpart(l:text, 0, l:start) . l:matches[1] . a:replacement . strpart(l:text, l:end)
+      call setline(l:lnum, l:updated)
+      let l:changed += 1
+    endif
+  endfor
+  if l:changed == 0
+    echohl WarningMsg
+    echomsg "ReplaceRegexpInBufferLastWord: no matches"
+    echohl None
+  else
+    echomsg printf("ReplaceRegexpInBufferLastWord: updated %d line(s)", l:changed)
+  endif
+endfunction
+command! -range=% ReplaceRegexpInBufferLastWord call ReplaceRegexpInBufferLastWord(input('Word to find: '), input('Replace with: '), <line1>, <line2>)
 
 "mappings
 "norm Q gq
